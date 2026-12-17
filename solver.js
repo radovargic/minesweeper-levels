@@ -6,11 +6,12 @@
  *   - vo Web Workeri vytvorenom z Blobu (funguje aj pri otvorení zo súboru file://),
  *   - v Node.js (require('./solver.js')) na testy.
  *
- * Úrovne dedukcie:
- *   1 — jednoduché pravidlo jedného čísla (chýbajúce míny = 0, alebo = počet neodkrytých susedov),
- *   2 — dvojice čísel (podmnožiny a prekryvy ich neodkrytých susedov),
- *   3 — presný rozbor všetkých konzistentných rozložení mín na hranici (po komponentoch),
- *   4 — to isté s ohľadom na celkový počet zostávajúcich mín.
+ * Úrovne dedukcie (úroveň = najmenší počet čísel, ktoré treba zobrať do úvahy naraz):
+ *   1 — jedno číslo (chýbajúce míny = 0, alebo = počet neodkrytých susedov),
+ *   2 — dvojica čísel (podmnožiny a prekryvy ich neodkrytých susedov),
+ *   3, 4, 5 — súvislá skupina 3, 4, resp. 5 čísel: v každom rozložení mín, ktoré je v súlade
+ *             s týmito číslami, má políčko rovnakú hodnotu (a žiadna menšia skupina nestačí),
+ *   6 — všetky rozloženia mín na celej hranici (po komponentoch), vrátane celkového počtu mín.
  */
 function MinesEngineFactory() {
   'use strict';
@@ -284,8 +285,8 @@ function MinesEngineFactory() {
     return { T, backward };
   }
 
-  // Rozbor hranice. Vráti dedukcie úrovne 3 (lokálne); ak žiadne nie sú a wantGlobal,
-  // tak dedukcie úrovne 4 (s globálnym počtom mín).
+  // Rozbor celej hranice (úroveň 6). Vráti dedukcie z jednotlivých komponentov (kind 'enum');
+  // ak žiadne nie sú a wantGlobal, tak dedukcie s globálnym počtom mín (kind 'global' / 'interior').
   function findEnum(v, cons, wantGlobal, out) {
     const g = v.g, N = g.N;
     const parent = new Int32Array(N).fill(-1);
@@ -313,7 +314,7 @@ function MinesEngineFactory() {
       const res = comp.dp.backward(all);
       comp.local = res;
       for (let i = 0; i < res.length; i++) if (res[i] >= 0)
-        out.add(comp.cells[i], res[i] === 1, 3, { kind: 'enum', comp });
+        out.add(comp.cells[i], res[i] === 1, 6, { kind: 'enum', comp });
     }
     if (out.list.length || !wantGlobal) return { tooComplex };
 
@@ -348,7 +349,7 @@ function MinesEngineFactory() {
       if (same) continue;
       const res = comp.dp.backward(A);
       for (let i = 0; i < res.length; i++) if (res[i] >= 0)
-        out.add(comp.cells[i], res[i] === 1, 4, { kind: 'global', comp, Mr });
+        out.add(comp.cells[i], res[i] === 1, 6, { kind: 'global', comp, Mr });
     }
     if (U > 0 && !tooComplex) {
       const F = pre[pre.length - 1];
@@ -359,23 +360,121 @@ function MinesEngineFactory() {
         if (Mr - f <= U - 1) canSafe = true;
       }
       if (!canMine || !canSafe) for (const x of interior)
-        out.add(x, !canSafe, 4, { kind: 'interior', Mr, U });
+        out.add(x, !canSafe, 6, { kind: 'interior', Mr, U });
     }
     return { tooComplex };
   }
 
-  // Dedukcie na danej úrovni (len táto úroveň).
-  function findLevel(v, cons, level, firstOnly) {
-    const out = new Deds();
-    if (level === 1) findL1(cons, out);
-    else if (level === 2) findL2(v, cons, firstOnly, out);
-    else {
-      const r = findEnum(v, cons, level === 4, out);
-      if (level === 4) out.list = out.list.filter(d => d.level === 4);
-      else out.list = out.list.filter(d => d.level === 3);
-      out.tooComplex = r.tooComplex;
+  // ---------------------------------------------------------------- úrovne 3–5
+  // Existuje rozloženie mín, ktoré spĺňa obmedzenia skupiny S a v ktorom má políčko x hodnotu val?
+  const scratch = { stamp: null, idx: null, cur: 0 };
+  function feasibleWith(cons, S, x, val, N) {
+    if (!scratch.stamp || scratch.stamp.length < N) {
+      scratch.stamp = new Int32Array(N); scratch.idx = new Int32Array(N); scratch.cur = 0;
     }
-    return out;
+    const stamp = scratch.stamp, idx = scratch.idx, my = ++scratch.cur;
+    const cells = [];
+    const addCell = (c) => { if (stamp[c] !== my) { stamp[c] = my; idx[c] = cells.length; cells.push(c); } };
+    addCell(x);
+    for (const ci of S) for (const c of cons[ci].cells) addCell(c);
+    const n = cells.length, m = S.length;
+    const cc = Array.from({ length: n }, () => []);
+    const r = new Int32Array(m), s = new Int32Array(m), u = new Int32Array(m);
+    for (let j = 0; j < m; j++) {
+      const C = cons[S[j]];
+      r[j] = C.r; u[j] = C.cells.length;
+      for (const c of C.cells) cc[idx[c]].push(j);
+    }
+    const val0 = new Int8Array(n).fill(-1);
+    val0[0] = val;
+    function rec(pos) {
+      if (pos === n) return true;
+      const list = cc[pos];
+      for (let v = 0; v <= 1; v++) {
+        if (val0[pos] >= 0 && val0[pos] !== v) continue;
+        let ok = true;
+        for (const j of list) {
+          s[j] += v; u[j]--;
+          if (s[j] > r[j] || s[j] + u[j] < r[j]) ok = false;
+        }
+        if (ok && rec(pos + 1)) return true;
+        for (const j of list) { s[j] -= v; u[j]++; }
+      }
+      return false;
+    }
+    return rec(0);
+  }
+
+  // Pre kandidátov (dedukcie z úplného rozboru) hľadá najmenšiu súvislú skupinu k čísel
+  // (3 ≤ k ≤ maxK), ktorá políčko dokáže sama. Vráti dedukcie s najmenším takým k.
+  function findKSets(v, cons, candidates, maxK) {
+    const N = v.g.N, cellCons = new Array(N);
+    for (let ci = 0; ci < cons.length; ci++)
+      for (const x of cons[ci].cells) (cellCons[x] || (cellCons[x] = [])).push(ci);
+    const nbCache = new Map();
+    const nbrs = (ci) => {
+      let s = nbCache.get(ci);
+      if (!s) {
+        s = new Set();
+        for (const x of cons[ci].cells) for (const cj of cellCons[x]) if (cj !== ci) s.add(cj);
+        nbCache.set(ci, s);
+      }
+      return s;
+    };
+    // vrstvy súvislých skupín obsahujúcich niektoré číslo susediace s x
+    const layers = candidates.map(d => {
+      const seen = new Set(), L = [];
+      for (const ci of cellCons[d.cell] || []) { const key = String(ci); if (!seen.has(key)) { seen.add(key); L.push([ci]); } }
+      return L;
+    });
+    for (let k = 2; k <= maxK; k++) {
+      // rozšír vrstvy o jedno číslo
+      for (let t = 0; t < candidates.length; t++) {
+        const next = [], seen = new Set();
+        for (const S of layers[t]) {
+          const inS = new Set(S);
+          const ext = new Set();
+          for (const ci of S) for (const cj of nbrs(ci)) if (!inS.has(cj)) ext.add(cj);
+          for (const cj of ext) {
+            const T2 = S.concat(cj).sort((a, b) => a - b), key = T2.join(',');
+            if (!seen.has(key)) { seen.add(key); next.push(T2); }
+          }
+        }
+        layers[t] = next;
+      }
+      if (k < 3) continue;
+      const out = new Deds();
+      for (let t = 0; t < candidates.length; t++) {
+        const d = candidates[t];
+        for (const S of layers[t]) {
+          if (!feasibleWith(cons, S, d.cell, d.mine ? 0 : 1, N)) {
+            out.add(d.cell, d.mine, k, { kind: 'kset', k, srcs: S.map(ci => cons[ci].src), key: S.join(',') });
+            break;
+          }
+        }
+      }
+      if (out.list.length) return out.list;
+    }
+    return [];
+  }
+
+  // Dedukcie najnižšej možnej úrovne (najviac maxLevel). firstOnly: pri úrovni 2 len jedna dvojica.
+  function deduce(v, cons, maxLevel, firstOnly) {
+    let out = findL1(cons, new Deds());
+    if (out.list.length) return { level: 1, list: out.list };
+    if (maxLevel < 2) return { level: 0, list: [] };
+    out = findL2(v, cons, firstOnly, new Deds());
+    if (out.list.length) return { level: 2, list: out.list };
+    if (maxLevel < 3) return { level: 0, list: [] };
+    const all = new Deds();
+    const r = findEnum(v, cons, maxLevel >= 6, all);
+    const local = all.list.filter(d => d.info.kind === 'enum');
+    if (local.length) {
+      const ks = findKSets(v, cons, local, Math.min(5, maxLevel));
+      if (ks.length) return { level: ks[0].level, list: ks, tooComplex: r.tooComplex };
+    }
+    if (maxLevel >= 6 && all.list.length) return { level: 6, list: all.list, tooComplex: r.tooComplex };
+    return { level: 0, list: [], tooComplex: r.tooComplex };
   }
 
   // ---------------------------------------------------------------- riešič (hra od štartu)
@@ -401,24 +500,21 @@ function MinesEngineFactory() {
 
   function solve(g, mines, counts, start, M, maxLevel, keepTrace) {
     const v = new View(g, M);
-    const stats = { n1: 0, n2: 0, n3: 0, n4: 0, l1cells: 0, startOpen: 0, flood: 0, tooComplex: false };
+    const stats = { n1: 0, n2: 0, n3: 0, n4: 0, n5: 0, n6: 0, maxLevel: 0, l1cells: 0, startOpen: 0, flood: 0, tooComplex: false };
     const trace = keepTrace ? [] : null;
     stats.startOpen = openCell(v, start, counts, mines);
     const safeTotal = g.N - M;
     while (v.nOpen < safeTotal) {
       const cons = buildConstraints(v);
-      let ded = null;
-      for (let lvl = 1; lvl <= maxLevel; lvl++) {
-        const d = findLevel(v, cons, lvl, true);
-        if (d.tooComplex) stats.tooComplex = true;
-        if (d.list.length) { ded = d.list; break; }
-      }
-      if (!ded) return { solved: false, v, stats };
-      const lvl = ded[0].level;
+      const r = deduce(v, cons, maxLevel, true);
+      if (r.tooComplex) stats.tooComplex = true;
+      const ded = r.list, lvl = r.level;
+      if (!ded.length) return { solved: false, v, stats };
+      if (lvl > stats.maxLevel) stats.maxLevel = lvl;
       if (lvl === 1) { stats.n1++; stats.l1cells += ded.length; }
       else if (lvl === 2) stats.n2++;
-      else if (lvl === 3) stats.n3 += countComps(ded);
-      else stats.n4 += countComps(ded);
+      else if (lvl <= 5) stats['n' + lvl] += new Set(ded.map(d => d.info.key)).size;
+      else stats.n6 += countComps(ded);
       for (const d of ded) {
         if (trace) trace.push({ cell: d.cell, mine: d.mine, level: d.level });
         if (d.mine) {
@@ -440,9 +536,16 @@ function MinesEngineFactory() {
   }
 
   // Skóre náročnosti: čím viac krokov vyšších úrovní a čím menej políčok zadarmo, tým ťažšie.
+  const LEVEL_W = [0, 0.15, 1, 2, 3.5, 5, 7];
   function scoreOf(s, N) {
     const free = (s.startOpen + s.flood) / N;
-    return 1.0 * s.n2 + 5.0 * s.n3 + 6.0 * s.n4 + 0.15 * s.n1 - 10 * free;
+    let sc = -10 * free;
+    for (let k = 1; k <= 6; k++) sc += LEVEL_W[k] * s['n' + k];
+    return sc;
+  }
+  // Cieľ optimalizácie: mapa musí potrebovať práve zvolenú úroveň (aspoň raz), potom čo najťažšia.
+  function objective(s, N, target) {
+    return scoreOf(s, N) - 300 * (target - s.maxLevel) + 4 * s['n' + target];
   }
 
   // ---------------------------------------------------------------- generátor
@@ -474,7 +577,7 @@ function MinesEngineFactory() {
 
   Generator.prototype.evaluate = function (mines, counts) {
     const res = solve(this.g, mines, counts, this.p.start, this.p.M, this.p.maxLevel, false);
-    if (res.solved) res.score = scoreOf(res.stats, this.g.N);
+    if (res.solved) { res.base = scoreOf(res.stats, this.g.N); res.score = objective(res.stats, this.g.N, this.p.maxLevel); }
     return res;
   };
 
@@ -529,7 +632,8 @@ function MinesEngineFactory() {
       done: !!done, error: error || null,
       elapsed: now() - this.t0, timeMs: this.p.timeMs,
       iter: this.iter, attempts: this.attempts, accepted: this.accepted,
-      hasBest: !!b, bestScore: b ? b.score : null, firstScore: this.firstScore,
+      hasBest: !!b, bestScore: b ? b.base : null, firstScore: this.firstScore,
+      target: this.p.maxLevel, reached: b ? b.stats.maxLevel === this.p.maxLevel : false,
       stats: b ? b.stats : null,
       mines: done && b ? Array.from(b.mines) : null,
     };
@@ -551,16 +655,18 @@ function MinesEngineFactory() {
         this.iter++;
         const res = this.evaluate(this.work, this.workCounts);
         if (res.solved) {
-          this.cur = { mines: this.work.slice(), score: res.score, stats: res.stats };
-          this.best = { mines: this.work.slice(), score: res.score, stats: res.stats };
-          this.firstScore = res.score;
+          this.cur = { score: res.score, stats: res.stats };
+          this.best = { mines: this.work.slice(), score: res.score, base: res.base, stats: res.stats };
+          this.firstScore = res.base;
           if (!p.optimize || this.forceFinish) return this.status(true);
           this.phase = 'opt';
         } else if (!this.repair(res)) {
           this.work = null;
         } else this.repairs++;
       } else {
-        if (this.forceFinish || elapsed >= p.timeMs) return this.status(true);
+        // po uplynutí času končíme; ak mapa ešte nepotrebuje cieľovú úroveň, hľadáme najviac dvojnásobok
+        if (this.forceFinish || (elapsed >= p.timeMs &&
+            (this.best.stats.maxLevel === p.maxLevel || elapsed >= 2 * p.timeMs))) return this.status(true);
         this.iter++;
         const T = 1.2 * Math.pow(0.03, elapsed / p.timeMs);  // simulované žíhanie
         const [from, to] = this.mutate();
@@ -570,7 +676,7 @@ function MinesEngineFactory() {
           this.accepted++;
           this.cur = { score: res.score, stats: res.stats };
           if (res.score > this.best.score)
-            this.best = { mines: this.work.slice(), score: res.score, stats: res.stats };
+            this.best = { mines: this.work.slice(), score: res.score, base: res.base, stats: res.stats };
         } else {
           moveMine(this.g, this.work, this.workCounts, to, from);
         }
@@ -605,6 +711,9 @@ function MinesEngineFactory() {
         xOnly: info.side === 'A' ? info.aOnly : info.bOnly, yOnly: info.side === 'A' ? info.bOnly : info.aOnly,
         lo: info.lo, hi: info.hi,
       };
+    } else if (info.kind === 'kset') {
+      srcA = info.srcs.slice();
+      data = { kind: 'kset', k: info.k };
     } else if (info.kind === 'enum' || info.kind === 'global') {
       srcA = info.comp.cons.map(c => c.src);
       data = { kind: info.kind, Mr: info.Mr };
@@ -624,19 +733,15 @@ function MinesEngineFactory() {
     for (let i = 0; i < g.N; i++) if (open[i]) { v.st[i] = OPEN; v.num[i] = nums[i]; v.nOpen++; }
     for (let round = 0; round <= g.N; round++) {
       const cons = buildConstraints(v);
-      let progressed = false;
-      for (let lvl = 1; lvl <= 4 && !progressed; lvl++) {
-        const ds = findLevel(v, cons, lvl, false);
-        if (!ds.list.length) continue;
-        const act = ds.list.filter(d => !d.mine || !flags[d.cell]);
-        if (act.length) {
-          const safe = act.find(d => !d.mine);
-          return describe(v, safe || act[0], flags);
-        }
-        for (const d of ds.list) if (v.st[d.cell] === UNK) { v.st[d.cell] = MINE; v.nMine++; }
-        progressed = true;
+      const ds = deduce(v, cons, 6, false);
+      if (!ds.list.length) return null;
+      const act = ds.list.filter(d => !d.mine || !flags[d.cell]);
+      if (act.length) {
+        const safe = act.find(d => !d.mine);
+        return describe(v, safe || act[0], flags);
       }
-      if (!progressed) return null;
+      // všetky nájdené sú míny, ktoré hráč už označil: zapamätať a hľadať ďalej
+      for (const d of ds.list) if (v.st[d.cell] === UNK) { v.st[d.cell] = MINE; v.nMine++; }
     }
     return null;
   }
@@ -669,7 +774,7 @@ function MinesEngineFactory() {
 
   return {
     geom, computeCounts, startZone, solve, scoreOf, Generator, generateSync, hint, workerMain, mulberry32,
-    _internal: { View, buildConstraints, findLevel, UNK, OPEN, MINE },
+    _internal: { View, buildConstraints, deduce, findEnum, findL1, findL2, feasibleWith, Deds, UNK, OPEN, MINE },
   };
 }
 

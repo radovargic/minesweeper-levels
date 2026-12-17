@@ -1,6 +1,7 @@
-# Mínolovka bez hádania
+# Mínolovka bez hádania – úrovne podľa počtu čísel
 
-Hrať online: **https://radovargic.github.io/minesweeper-logic/**
+Hrať online: **https://radovargic.github.io/minesweeper-levels/** (úrovne 1–6 podľa počtu čísel).
+Pôvodná verzia so štyrmi úrovňami: https://radovargic.github.io/minesweeper-logic/
 
 Statická hra (HTML + CSS + JS, bez buildu a závislostí). Stačí otvoriť `index.html` v prehliadači.
 Rozhranie je v angličtine (predvolené) a v slovenčine, prepína sa vpravo hore.
@@ -16,22 +17,26 @@ Generátor tvorí kandidátov a vyberá najťažšieho; beží vo Web Workeri, t
 - `index.html`, `style.css` – stránka a vzhľad.
 - `test.js` – testy: `node test.js [počet_seedov]`.
 
-## Riešič
+## Riešič a úrovne
 
-Úrovne dedukcie (riešič vždy použije najnižšiu, ktorá pomôže):
+Úroveň = najmenší počet odkrytých čísel, ktoré treba zobrať do úvahy naraz, aby bolo políčko isté.
+Riešič vždy použije najnižšiu úroveň, ktorá pomôže:
 
 1. jedno číslo – chýbajúce míny sú 0, alebo sa rovnajú počtu neodkrytých susedov;
 2. dvojica čísel – presný rozsah počtu mín v spoločných políčkach (pokrýva podmnožiny aj prekryvy);
-3. presný rozbor všetkých rozložení mín na hranici, po komponentoch (dynamické programovanie cez poradie políčok, nie hrubá sila);
-4. to isté s ohľadom na celkový počet zostávajúcich mín (aj pre políčka mimo hranice).
+3. – 5. súvislá skupina 3, 4 alebo 5 čísel – v každom rozložení mín, ktoré sedí so skupinou, má políčko rovnakú hodnotu (a menšia skupina nestačí);
+6. všetky rozloženia mín na celej hranici po komponentoch (dynamické programovanie), vrátane celkového počtu zostávajúcich mín.
 
-`test.js` porovnáva úrovne 1–4 s hrubou silou na tisícoch malých stavov (správnosť aj úplnosť úrovní 3 a 4).
+Úrovne 3–5 sa hľadajú len pre políčka, ktoré sú isté podľa úplného rozboru: pre každé sa skúšajú súvislé skupiny čísel okolo neho od najmenšej a pre skupinu sa backtrackingom overí, či existuje rozloženie s opačnou hodnotou políčka.
+
+`test.js` porovnáva riešič s hrubou silou na malých plochách: pre každé políčko zistí najmenšiu skupinu čísel, ktorá ho dokáže, a overí, že riešič vráti presne tú úroveň a tie políčka.
 
 ## Generátor a náročnosť
 
-1. Náhodné míny mimo štartovej zóny → riešič. Keď uviazne, mína z hranice sa presunie do neznámej oblasti a riešenie sa zopakuje (po veľa neúspešných opravách nová náhodná mapa).
-2. Optimalizácia (simulované žíhanie): presun jednej míny, mapa sa prijme len ak je stále riešiteľná bez hádania na zvolenej úrovni.
-3. Skóre = 1·(kroky s dvojicami) + 5·(rozbor možností) + 6·(s počtom mín) + 0,15·(kolá jednoduchého pravidla) − 10·(podiel políčok otvorených zadarmo cez nuly).
+1. Náhodné míny mimo štartovej zóny → riešič s najvyššou povolenou úrovňou. Keď uviazne, mína z hranice sa presunie do neznámej oblasti a riešenie sa zopakuje.
+2. Optimalizácia (simulované žíhanie): presun jednej míny, mapa sa prijme len ak je stále riešiteľná bez hádania najviac zvolenou úrovňou.
+   Cieľ je mapa, ktorá zvolenú úroveň potrebuje aspoň raz (pokuta za každú chýbajúcu úroveň), a medzi nimi čo najťažšia.
+3. Skóre = Σ váha(úroveň)·počet krokov danej úrovne − 10·(podiel políčok otvorených zadarmo cez nuly), váhy 0,15 / 1 / 2 / 3,5 / 5 / 7.
 
-Úrovne logiky v hre: Ľahká (len úroveň 1, bez optimalizácie), Stredná (do 2, 1,5 s), Ťažká (do 4, 3,5 s), Extrémna (do 4, 10 s).
+Čas hľadania podľa úrovne: 1 / 1,5 / 2,5 / 3 / 6 / 4 s; ak mapa so zvolenou úrovňou ešte nie je nájdená, hľadá sa najviac dvojnásobok.
 Tlačidlom „Play now“ / „Hrať hneď“ sa dá generovanie ukončiť skôr a hrať najťažšiu doteraz nájdenú mapu.

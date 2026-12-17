@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minesweeper — No Guessing</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="app">
@@ -35,10 +35,12 @@
     </span>
     <label><span data-i18n="logic">Logic</span>
       <select id="logic">
-        <option value="easy" data-i18n="lEasy">Easy – single numbers</option>
-        <option value="medium" data-i18n="lMedium">Medium – pairs of numbers</option>
-        <option value="hard" data-i18n="lHard" selected>Hard – all deductions</option>
-        <option value="extreme" data-i18n="lExtreme">Extreme – longer search</option>
+        <option value="1" data-i18n="lv1">Level 1 – single numbers</option>
+        <option value="2" data-i18n="lv2">Level 2 – pairs</option>
+        <option value="3" data-i18n="lv3">Level 3 – triples</option>
+        <option value="4" data-i18n="lv4">Level 4 – groups of four</option>
+        <option value="5" data-i18n="lv5">Level 5 – groups of five</option>
+        <option value="6" data-i18n="lv6" selected>Level 6 – all arrangements</option>
       </select>
     </label>
     <button id="newGame" class="btn primary" data-i18n="newGame" data-i18n-title="newGameTitle">New game</button>
@@ -76,7 +78,7 @@
 
   <section class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="solver.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

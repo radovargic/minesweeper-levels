@@ -17,8 +17,8 @@
       settings: 'Settings', board: 'Board', width: 'Width', height: 'Height', mines: 'Mines', logic: 'Logic',
       pBeginner: 'Beginner 9×9, 10 mines', pIntermediate: 'Intermediate 16×16, 40 mines',
       pExpert: 'Expert 30×16, 99 mines', pCustom: 'Custom…',
-      lEasy: 'Easy – single numbers', lMedium: 'Medium – pairs of numbers',
-      lHard: 'Hard – all deductions', lExtreme: 'Extreme – longer search',
+      lv1: 'Level 1 – single numbers', lv2: 'Level 2 – pairs', lv3: 'Level 3 – triples',
+      lv4: 'Level 4 – groups of four', lv5: 'Level 5 – groups of five', lv6: 'Level 6 – all arrangements',
       newGame: 'New game', newGameTitle: 'New game (N)',
       undo: 'Undo', undoTitle: 'Take back the last move (Z / Ctrl+Z)',
       hint: 'Hint', hintTitle: 'Hint (H)',
@@ -30,11 +30,13 @@
         <li><b>Right click</b>, <b>Space</b> over a cell or <b>long press</b> (touch) – flag.</li>
         <li><b>Undo</b> (<b>Z</b>) – take back the last move, even the one that hit a mine.</li>
         <li><b>H</b> – hint: shows one cell that is logically certain and why. <b>N</b> – new game.</li></ul>
-        <h2>Logic levels</h2><ul>
-        <li><b>Easy</b> – the single-number rule is enough (missing mines are 0, or equal the number of hidden neighbours).</li>
-        <li><b>Medium</b> – also comparing pairs of numbers (subsets and overlaps); the generator looks for a map with as many such steps as possible.</li>
-        <li><b>Hard</b> – also exact analysis of all possible mine arrangements along the border, and counting the total number of mines.</li>
-        <li><b>Extreme</b> – like Hard, but the generator searches longer for the hardest map.</li></ul>`,
+        <h2>Logic levels</h2>
+        <p>The level is the smallest number of revealed numbers you have to consider <i>together</i> to be sure about a cell.
+        A map of level <i>N</i> can be solved from the first click using groups of at most <i>N</i> numbers, and at least one step needs exactly <i>N</i>.</p><ul>
+        <li><b>Level 1</b> – single numbers are enough (missing mines are 0, or equal the number of hidden neighbours).</li>
+        <li><b>Level 2</b> – also pairs of numbers (subsets and overlaps of their hidden neighbours).</li>
+        <li><b>Level 3, 4, 5</b> – also groups of three, four or five neighbouring numbers: in every mine arrangement that fits the group, the cell has the same value.</li>
+        <li><b>Level 6</b> – also checking every mine arrangement along the whole border, including the total number of remaining mines.</li></ul>`,
       stStart: 'Click any cell — the map is generated so that it can be solved from there without guessing.',
       stPlaying: 'Game on. The whole map can be solved by logic — no guessing needed.',
       stLost: 'Boom! That cell could not be deduced as safe. Press Undo (Z) to take the move back, or Hint (H) to see a safe cell.',
@@ -44,15 +46,16 @@
       errToomany: 'Too many mines for this board.',
       errInternal: 'Generator error: ',
       progFirst: (p) => `Looking for the first map solvable without guessing… (attempts: ${p.iter})`,
-      progBest: (p) => `Hardest so far: score ${p.best}` + (p.first != null ? ` (first solvable one had ${p.first})` : ''),
+      progBest: (p) => `Hardest so far: score ${p.best}, needs level ${p.lvl}` + (p.lvl < p.target ? ` (looking for level ${p.target}…)` : ''),
       progIter: (p) => `Candidates examined: ${p.iter}`,
       statsNone: 'The map has not been generated yet.',
-      stats: (p) => `Difficulty score: <b>${p.score}</b>` +
-        (p.first != null ? ` (first solvable map found: ${p.first}, ${p.iter} candidates examined)` : '') + '<br>' +
-        `Solver steps: single number ${p.n1}× · pairs of numbers ${p.n2}× · all possibilities ${p.n3}× · with mine count ${p.n4}×<br>` +
+      stats: (p) => `This map needs <b>level ${p.lvl}</b>` +
+        (p.lvl < p.target ? ` (a map needing level ${p.target} was not found in time)` : '') +
+        ` · difficulty score <b>${p.score}</b> (first solvable map: ${p.first}, ${p.iter} candidates examined)<br>` +
+        `Solver steps by level: ${p.steps.map((n, i) => `L${i + 1}: ${n}×`).join(' · ')}<br>` +
         `Cells opened for free (zeros): ${p.free} of ${p.safe} (start ${p.start})`,
       hintNone: 'No hint could be found.',
-      levelNames: ['', 'single number', 'pair of numbers', 'all possibilities', 'all possibilities + mine count'],
+      levelNames: ['', 'single number', 'pair of numbers', 'three numbers', 'four numbers', 'five numbers', 'all arrangements'],
       levelLabel: (l, name) => `Level ${l}: ${name}`,
       hintText(h) {
         const d = h.data, m = (n) => n + ' ' + enPl(n, 'mine', 'mines'), c = (n) => n + ' ' + enPl(n, 'cell', 'cells');
@@ -68,8 +71,10 @@
             ? `The orange number still needs ${m(d.rY)} but has only ${c(d.yOnly)} outside the shared ones, so the shared cells hold at least ${m(d.lo)}. That covers everything the blue number needs (${d.rX}), so its other ${c(d.xOnly)} ${d.xOnly === 1 ? 'is' : 'are'} safe.`
             : `The shared cells can hold at most ${m(d.hi)}` + (d.hi === d.rY ? ` (the orange number needs only ${d.rY})` : '') +
               `. The blue number still needs ${d.rX}, so its remaining ${c(d.xOnly)} outside the shared area must be mines.`);
+        } else if (d.kind === 'kset') {
+          t = `Consider the ${['', '', '', 'three', 'four', 'five'][d.k]} highlighted numbers together: in every mine arrangement consistent with them, this cell ${what}. No smaller group of numbers is enough here.`;
         } else if (d.kind === 'enum' || d.kind === 'global') {
-          t = 'Single numbers and pairs are not enough here. Checking every mine arrangement consistent with the highlighted numbers' +
+          t = 'No group of up to five numbers is enough here. Checking every mine arrangement consistent with the highlighted numbers' +
             (d.kind === 'global' ? ` and with the total of ${m(d.Mr)} remaining` : '') + `, this cell ${what} in all of them.`;
         } else if (d.kind === 'interior') {
           t = `Mine counting: ${m(d.Mr)} remain and every possible arrangement along the border ` +
@@ -89,8 +94,8 @@
       settings: 'Nastavenia', board: 'Plocha', width: 'Šírka', height: 'Výška', mines: 'Míny', logic: 'Logika',
       pBeginner: 'Začiatočník 9×9, 10 mín', pIntermediate: 'Pokročilý 16×16, 40 mín',
       pExpert: 'Expert 30×16, 99 mín', pCustom: 'Vlastná…',
-      lEasy: 'Ľahká – stačí jedno číslo', lMedium: 'Stredná – dvojice čísel',
-      lHard: 'Ťažká – všetky dedukcie', lExtreme: 'Extrémna – dlhšie hľadanie',
+      lv1: 'Úroveň 1 – jednotlivé čísla', lv2: 'Úroveň 2 – dvojice', lv3: 'Úroveň 3 – trojice',
+      lv4: 'Úroveň 4 – štvorice', lv5: 'Úroveň 5 – pätice', lv6: 'Úroveň 6 – všetky rozloženia',
       newGame: 'Nová hra', newGameTitle: 'Nová hra (N)',
       undo: 'Späť', undoTitle: 'Vrátiť posledný ťah (Z / Ctrl+Z)',
       hint: 'Nápoveda', hintTitle: 'Nápoveda (H)',
@@ -102,11 +107,13 @@
         <li><b>Pravý klik</b>, <b>medzerník</b> nad políčkom alebo <b>dlhé podržanie</b> (dotyk) – vlajka.</li>
         <li><b>Späť</b> (<b>Z</b>) – vráti posledný ťah, aj ten, ktorým ste trafili mínu.</li>
         <li><b>H</b> – nápoveda: ukáže jedno logicky isté políčko a prečo. <b>N</b> – nová hra.</li></ul>
-        <h2>Úrovne logiky</h2><ul>
-        <li><b>Ľahká</b> – stačí pravidlo jedného čísla (chýbajúce míny = 0, alebo = počet neodkrytých susedov).</li>
-        <li><b>Stredná</b> – navyše porovnávanie dvojíc čísel (podmnožiny a prekryvy); generátor hľadá mapu s čo najviac takými krokmi.</li>
-        <li><b>Ťažká</b> – navyše presný rozbor všetkých možných rozložení mín na hranici a počítanie celkového počtu mín.</li>
-        <li><b>Extrémna</b> – ako Ťažká, ale generátor hľadá najťažšiu mapu dlhšie.</li></ul>`,
+        <h2>Úrovne logiky</h2>
+        <p>Úroveň je najmenší počet odkrytých čísel, ktoré treba zobrať do úvahy <i>naraz</i>, aby bolo políčko isté.
+        Mapa úrovne <i>N</i> sa dá od prvého kliknutia vyriešiť skupinami najviac <i>N</i> čísel a aspoň jeden krok potrebuje práve <i>N</i>.</p><ul>
+        <li><b>Úroveň 1</b> – stačia jednotlivé čísla (chýbajúce míny = 0, alebo = počet neodkrytých susedov).</li>
+        <li><b>Úroveň 2</b> – navyše dvojice čísel (podmnožiny a prekryvy ich neodkrytých susedov).</li>
+        <li><b>Úroveň 3, 4, 5</b> – navyše skupiny troch, štyroch alebo piatich susedných čísel: v každom rozložení mín, ktoré sedí so skupinou, má políčko rovnakú hodnotu.</li>
+        <li><b>Úroveň 6</b> – navyše rozbor všetkých rozložení mín na celej hranici vrátane celkového počtu zostávajúcich mín.</li></ul>`,
       stStart: 'Kliknite na ľubovoľné políčko — mapa sa vygeneruje tak, aby sa odtiaľ dala vyriešiť bez hádania.',
       stPlaying: 'Hra beží. Celá mapa sa dá vyriešiť logikou — žiadne hádanie.',
       stLost: 'Bum! Toto políčko sa nedalo logicky odvodiť ako bezpečné. Tlačidlom Späť (Z) ťah vrátite, Nápoveda (H) ukáže isté políčko.',
@@ -116,15 +123,16 @@
       errToomany: 'Príliš veľa mín pre túto plochu.',
       errInternal: 'Chyba generátora: ',
       progFirst: (p) => `Hľadám prvú mapu riešiteľnú bez hádania… (pokusov: ${p.iter})`,
-      progBest: (p) => `Najťažšia zatiaľ: skóre ${p.best}` + (p.first != null ? ` (prvá riešiteľná mala ${p.first})` : ''),
+      progBest: (p) => `Najťažšia zatiaľ: skóre ${p.best}, potrebuje úroveň ${p.lvl}` + (p.lvl < p.target ? ` (hľadám úroveň ${p.target}…)` : ''),
       progIter: (p) => `Preskúmaných kandidátov: ${p.iter}`,
       statsNone: 'Mapa ešte nie je vygenerovaná.',
-      stats: (p) => `Skóre náročnosti: <b>${p.score}</b>` +
-        (p.first != null ? ` (prvá nájdená riešiteľná mapa: ${p.first}, preskúmaných ${p.iter} kandidátov)` : '') + '<br>' +
-        `Kroky riešiča: jednoduché pravidlo ${p.n1}× · dvojice čísel ${p.n2}× · rozbor možností ${p.n3}× · s počtom mín ${p.n4}×<br>` +
+      stats: (p) => `Táto mapa potrebuje <b>úroveň ${p.lvl}</b>` +
+        (p.lvl < p.target ? ` (mapu s úrovňou ${p.target} sa nepodarilo včas nájsť)` : '') +
+        ` · skóre náročnosti <b>${p.score}</b> (prvá riešiteľná mapa: ${p.first}, preskúmaných ${p.iter} kandidátov)<br>` +
+        `Kroky riešiča podľa úrovní: ${p.steps.map((n, i) => `Ú${i + 1}: ${n}×`).join(' · ')}<br>` +
         `Políčka otvorené zadarmo (nuly): ${p.free} z ${p.safe} (štart ${p.start})`,
       hintNone: 'Nápovedu sa nepodarilo nájsť.',
-      levelNames: ['', 'jednoduché pravidlo', 'porovnanie dvojice čísel', 'rozbor všetkých možností', 'rozbor s počtom mín'],
+      levelNames: ['', 'jedno číslo', 'dvojica čísel', 'trojica čísel', 'štvorica čísel', 'pätica čísel', 'všetky rozloženia'],
       levelLabel: (l, name) => `Úroveň ${l}: ${name}`,
       hintText(h) {
         const d = h.data;
@@ -143,8 +151,10 @@
             ? `Oranžové číslo potrebuje ešte ${minAcc(d.rY)}, ale mimo spoločných políčok má len ${pol(d.yOnly)}, preto je v spoločných políčkach aspoň ${minW(d.lo)}. To pokrýva všetko, čo potrebuje modré číslo (${d.rX}), takže jeho ostatné políčka (${d.xOnly}) sú bezpečné.`
             : `V spoločných políčkach môže byť najviac ${minW(d.hi)}` + (d.hi === d.rY ? ` (oranžové číslo potrebuje už len ${d.rY})` : '') +
               `. Modré číslo potrebuje ešte ${d.rX}, preto jeho zvyšné ${pol(d.xOnly)} mimo spoločných musia byť míny.`);
+        } else if (d.kind === 'kset') {
+          t = `Zoberte do úvahy ${['', '', '', 'tri', 'štyri', 'päť'][d.k]} zvýraznené čísla naraz: v každom rozložení mín, ktoré je s nimi v súlade, toto políčko ${what}. Menšia skupina čísel tu nestačí.`;
         } else if (d.kind === 'enum' || d.kind === 'global') {
-          t = 'Jednoduché pravidlá ani porovnanie dvojíc čísel tu nestačia. Rozbor všetkých rozložení mín, ktoré sú v súlade so zvýraznenými číslami' +
+          t = 'Žiadna skupina najviac piatich čísel tu nestačí. Rozbor všetkých rozložení mín, ktoré sú v súlade so zvýraznenými číslami' +
             (d.kind === 'global' ? ` a zároveň s celkovým počtom zostávajúcich mín (${d.Mr})` : '') + `, ukazuje, že toto políčko ${what} v každom z nich.`;
         } else if (d.kind === 'interior') {
           t = `Počítanie mín: zostáva ${minW(d.Mr)} a všetky možné rozloženia na hranici ` +
@@ -189,15 +199,13 @@
     intermediate: { W: 16, H: 16, M: 40 },
     expert: { W: 30, H: 16, M: 99 },
   };
-  const LOGIC = {
-    easy: { maxLevel: 1, optimize: false, timeMs: 0 },
-    medium: { maxLevel: 2, optimize: true, timeMs: 1500 },
-    hard: { maxLevel: 4, optimize: true, timeMs: 3500 },
-    extreme: { maxLevel: 4, optimize: true, timeMs: 10000 },
-  };
+  // úroveň logiky → čas hľadania najťažšej mapy (ms); úroveň 5 je zriedkavá, preto dlhšie
+  const LEVEL_TIME = [0, 1000, 1500, 2500, 3000, 6000, 4000];
+  const LOGIC = {};
+  for (let L = 1; L <= 6; L++) LOGIC[L] = { maxLevel: L, optimize: true, timeMs: LEVEL_TIME[L] };
 
   const S = {
-    W: 30, H: 16, M: 99, logic: 'hard',
+    W: 30, H: 16, M: 99, logic: '6',
     phase: 'idle',          // idle | generating | playing | won | lost
     mines: null, counts: null, open: null, flag: null,
     nOpen: 0, nFlags: 0, start: -1, seed: 0, boom: -1,
@@ -295,7 +303,7 @@
     const lines = [];
     if (!st.hasBest) lines.push(t.progFirst({ iter: st.iter || 0 }));
     else {
-      lines.push(t.progBest({ best: t.num(st.bestScore), first: st.firstScore != null ? t.num(st.firstScore) : null }));
+      lines.push(t.progBest({ best: t.num(st.bestScore), lvl: st.stats.maxLevel, target: st.target }));
       lines.push(t.progIter({ iter: st.iter }));
     }
     $('progText').innerHTML = lines.join('<br>');
@@ -308,9 +316,8 @@
     if (!st) { $('statsText').textContent = t.statsNone; return; }
     const s = st.stats;
     $('statsText').innerHTML = t.stats({
-      score: t.num(st.bestScore),
-      first: st.firstScore != null && LOGIC[S.logic].optimize ? t.num(st.firstScore) : null,
-      iter: st.iter, n1: s.n1, n2: s.n2, n3: s.n3, n4: s.n4,
+      lvl: s.maxLevel, target: st.target, score: t.num(st.bestScore), first: t.num(st.firstScore), iter: st.iter,
+      steps: [s.n1, s.n2, s.n3, s.n4, s.n5, s.n6],
       free: s.startOpen + s.flood, safe: S.W * S.H - S.M, start: s.startOpen,
     });
   }
@@ -354,7 +361,7 @@
       const s = JSON.parse(localStorage.getItem('mlb-settings') || 'null');
       if (s) {
         if (s.p) $('preset').value = s.p;
-        if (s.logic) $('logic').value = s.logic;
+        if (LOGIC[s.logic]) $('logic').value = s.logic;
         if (s.p === 'custom') { $('cw').value = s.W; $('ch').value = s.H; $('cm').value = s.M; }
       }
       lang = localStorage.getItem('mlb-lang') || 'en';
