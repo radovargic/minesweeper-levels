@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <title>Minesweeper — No Guessing</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main class="app">
@@ -27,6 +27,11 @@
       <button data-lang="sk" class="lang-btn">SK</button>
     </div>
   </header>
+
+  <div id="installTip" class="install-tip" role="note" hidden>
+    <span id="installText"></span>
+    <button id="installClose" class="install-close" data-i18n-aria="installClose" aria-label="Close">✕</button>
+  </div>
 
   <section class="controls" data-i18n-aria="settings" aria-label="Settings">
     <label><span data-i18n="board">Board</span>
@@ -87,8 +92,8 @@
 
   <section class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="solver.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

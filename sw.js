@@ -2,13 +2,13 @@
 // Stratégia stale-while-revalidate: okamžite sa vráti verzia z cache a na pozadí
 // sa stiahne nová, ktorá sa použije pri ďalšom spustení.
 // Pri zmene zoznamu súborov alebo ?v= v index.html zvýš VERSION.
-const VERSION = 'mlb-v4';
+const VERSION = 'mlb-v5';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=4',
-  'solver.js?v=4',
-  'app.js?v=4',
+  'style.css?v=5',
+  'solver.js?v=5',
+  'app.js?v=5',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

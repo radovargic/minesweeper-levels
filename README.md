@@ -15,7 +15,9 @@ Generátor tvorí kandidátov a vyberá najťažšieho; beží vo Web Workeri, t
 Hra sa dá nainštalovať ako aplikácia na plochu, zadarmo a natrvalo (bez App Store):
 
 1. Na iPhone otvor v **Safari** https://radovargic.github.io/minesweeper-levels/.
-2. Ťukni na **Zdieľať** (štvorec so šípkou) → **Pridať na plochu** → **Pridať**.
+2. Ťukni na **⋯** vedľa adresy → **Zdieľať** → **Pridať na plochu** → **Pridať**.
+   Na staršom iOS je ikona **Zdieľať** (štvorec so šípkou) priamo v dolnej lište.
+   Hra tento návod sama ukáže v pruhu nad nastaveniami (len na iPhone/iPad, kým nie je nainštalovaná; dá sa zavrieť).
 3. Spúšťa sa z ikony na celú obrazovku a po prvom otvorení funguje aj **offline**.
 
 Na Androide v Chrome: menu ⋮ → **Inštalovať aplikáciu**.

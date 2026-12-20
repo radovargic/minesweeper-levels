@@ -9,6 +9,9 @@
   const skPl = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4 ? few : many);
   const enPl = (n, one, many) => n === 1 ? one : many;
 
+  // ikona Zdieľať v iOS (štvorec so šípkou hore)
+  const SHARE_ICO = '<svg class="share-ico" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2v13M5.5 6.5 10 2l4.5 4.5M6.5 10H4v12h12V10h-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   const T = {
     en: {
       docTitle: 'Minesweeper — No Guessing',
@@ -25,6 +28,10 @@
       minesLeft: 'Mines left', time: 'Time',
       genTitle: 'Generating a logically solvable map…', playNow: 'Play now', cancel: 'Cancel',
       statsTitle: 'Map difficulty', boardLabel: 'Game board',
+      installSafari: `<b>Install as an app:</b> tap <b>⋯</b> next to the address → <b>Share</b> → <b>Add to Home Screen</b>.
+        <span class="install-sub">Older iOS: the Share icon ${SHARE_ICO} in the bottom bar → Add to Home Screen.</span>`,
+      installOther: `<b>Install as an app:</b> tap Share ${SHARE_ICO} in the address bar → <b>Add to Home Screen</b>.`,
+      installClose: 'Close',
       help: `<h2>Controls</h2><ul>
         <li><b>Left click</b> – open a cell. On an open number – open its neighbours if the flag count matches.</li>
         <li><b>Right click</b>, <b>Space</b> over a cell or <b>long press</b> (touch) – flag.</li>
@@ -102,6 +109,10 @@
       minesLeft: 'Zostávajúce míny', time: 'Čas',
       genTitle: 'Generujem logicky riešiteľnú mapu…', playNow: 'Hrať hneď', cancel: 'Zrušiť',
       statsTitle: 'Náročnosť mapy', boardLabel: 'Hracia plocha',
+      installSafari: `<b>Nainštaluj si hru ako aplikáciu:</b> ťukni na <b>⋯</b> vedľa adresy → <b>Zdieľať</b> → <b>Pridať na plochu</b>.
+        <span class="install-sub">Starší iOS: ikona Zdieľať ${SHARE_ICO} v dolnej lište → Pridať na plochu.</span>`,
+      installOther: `<b>Nainštaluj si hru ako aplikáciu:</b> ťukni na Zdieľať ${SHARE_ICO} v adresnom riadku → <b>Pridať na plochu</b>.`,
+      installClose: 'Zavrieť',
       help: `<h2>Ovládanie</h2><ul>
         <li><b>Ľavý klik</b> – odkryť políčko. Na odkrytom čísle – odkryť okolie, ak sedí počet vlajok.</li>
         <li><b>Pravý klik</b>, <b>medzerník</b> nad políčkom alebo <b>dlhé podržanie</b> (dotyk) – vlajka.</li>
@@ -184,7 +195,32 @@
     renderStatus();
     renderStats();
     renderHintText();
+    renderInstallTip();
     if (S.lastProgress) updateProgress(S.lastProgress);
+  }
+
+  // ================================================================ návod na inštaláciu (iPhone / iPad)
+  // Safari na iOS nemá tlačidlo „Inštalovať“, preto sa ukáže krátky návod,
+  // kým hra nebeží ako aplikácia z plochy a kým ho hráč nezavrie.
+  const UA = navigator.userAgent;
+  // iPadOS sa hlási ako Mac; odlíši ho dotyková obrazovka (Mac žiadnu nemá).
+  const IS_IOS = !/Android/.test(UA) &&
+    (/iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1));
+  const IS_STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS/.test(UA);
+  let installForced = false;
+
+  function installTipWanted() {
+    if (installForced) return true;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('mlb-install-dismissed') === '1'; } catch (e) { /* ignore */ }
+    return IS_IOS && !IS_STANDALONE && !dismissed;
+  }
+
+  function renderInstallTip() {
+    const box = $('installTip');
+    box.hidden = !installTipWanted();
+    if (!box.hidden) $('installText').innerHTML = L()[IOS_OTHER_BROWSER ? 'installOther' : 'installSafari'];
   }
 
   function setLanguage(l) {
@@ -649,6 +685,11 @@
   $('hintBtn').addEventListener('click', showHint);
   $('playNow').addEventListener('click', finishGeneration);
   $('cancelGen').addEventListener('click', cancelGeneration);
+  $('installClose').addEventListener('click', () => {
+    installForced = false;
+    try { localStorage.setItem('mlb-install-dismissed', '1'); } catch (e) { /* ignore */ }
+    renderInstallTip();
+  });
   document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
   window.addEventListener('resize', () => { fitCellSize(); });
 
@@ -657,5 +698,5 @@
   applyLanguage();
 
   // na ladenie / testy z konzoly
-  window.__mlb = { S, E, undo, setLanguage };
+  window.__mlb = { S, E, undo, setLanguage, showInstallTip: () => { installForced = true; renderInstallTip(); } };
 })();
