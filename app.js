@@ -2,6 +2,9 @@
 (function () {
   'use strict';
 
+  // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
+  const APP_VERSION = 'v6', APP_DATE = '2026-12-20';
+
   const E = MinesEngineFactory();
   const $ = (id) => document.getElementById(id);
 
@@ -31,7 +34,7 @@
       installSafari: `<b>Install as an app:</b> tap <b>⋯</b> next to the address → <b>Share</b> → <b>Add to Home Screen</b>.
         <span class="install-sub">Older iOS: the Share icon ${SHARE_ICO} in the bottom bar → Add to Home Screen.</span>`,
       installOther: `<b>Install as an app:</b> tap Share ${SHARE_ICO} in the address bar → <b>Add to Home Screen</b>.`,
-      installClose: 'Close',
+      installClose: 'Close', verApp: 'app', verWeb: 'web',
       help: `<h2>Controls</h2><ul>
         <li><b>Left click</b> – open a cell. On an open number – open its neighbours if the flag count matches.</li>
         <li><b>Right click</b>, <b>Space</b> over a cell or <b>long press</b> (touch) – flag.</li>
@@ -112,7 +115,7 @@
       installSafari: `<b>Nainštaluj si hru ako aplikáciu:</b> ťukni na <b>⋯</b> vedľa adresy → <b>Zdieľať</b> → <b>Pridať na plochu</b>.
         <span class="install-sub">Starší iOS: ikona Zdieľať ${SHARE_ICO} v dolnej lište → Pridať na plochu.</span>`,
       installOther: `<b>Nainštaluj si hru ako aplikáciu:</b> ťukni na Zdieľať ${SHARE_ICO} v adresnom riadku → <b>Pridať na plochu</b>.`,
-      installClose: 'Zavrieť',
+      installClose: 'Zavrieť', verApp: 'aplikácia', verWeb: 'web',
       help: `<h2>Ovládanie</h2><ul>
         <li><b>Ľavý klik</b> – odkryť políčko. Na odkrytom čísle – odkryť okolie, ak sedí počet vlajok.</li>
         <li><b>Pravý klik</b>, <b>medzerník</b> nad políčkom alebo <b>dlhé podržanie</b> (dotyk) – vlajka.</li>
@@ -196,6 +199,7 @@
     renderStats();
     renderHintText();
     renderInstallTip();
+    $('appVersion').textContent = `${APP_VERSION} · ${APP_DATE} · ${IS_STANDALONE ? t.verApp : t.verWeb}`;
     if (S.lastProgress) updateProgress(S.lastProgress);
   }
 
@@ -241,7 +245,7 @@
   for (let L = 1; L <= 6; L++) LOGIC[L] = { maxLevel: L, optimize: true, timeMs: LEVEL_TIME[L] };
 
   const S = {
-    W: 30, H: 16, M: 99, logic: '6',
+    W: 30, H: 16, M: 99, logic: '2',
     phase: 'idle',          // idle | generating | playing | won | lost
     mines: null, counts: null, open: null, flag: null,
     nOpen: 0, nFlags: 0, start: -1, seed: 0, boom: -1,

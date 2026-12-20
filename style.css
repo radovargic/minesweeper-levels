@@ -32,6 +32,8 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .top h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .top h1 .accent { color: var(--accent); }
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.ver { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .lang { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; flex: none; margin-top: 4px; }
 .lang-btn { font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; padding: 7px 11px; border: 0; background: #fff; color: var(--muted); cursor: pointer; }
 .lang-btn + .lang-btn { border-left: 1px solid var(--line); }

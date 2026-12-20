@@ -1,14 +1,14 @@
 // Service worker: hra funguje offline po prvom otvorení.
 // Stratégia stale-while-revalidate: okamžite sa vráti verzia z cache a na pozadí
 // sa stiahne nová, ktorá sa použije pri ďalšom spustení.
-// Pri zmene zoznamu súborov alebo ?v= v index.html zvýš VERSION.
-const VERSION = 'mlb-v5';
+// Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
+const VERSION = 'mlb-v6';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=5',
-  'solver.js?v=5',
-  'app.js?v=5',
+  'style.css?v=6',
+  'solver.js?v=6',
+  'app.js?v=6',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',

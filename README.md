@@ -24,7 +24,8 @@ Na Androide v Chrome: menu ⋮ → **Inštalovať aplikáciu**.
 Na telefóne je predvolená doska Beginner 9×9 (väčšie políčka), dlhé podržanie políčka = vlajka.
 
 Aktualizácie: service worker vráti verziu z cache a na pozadí stiahne novú, ktorá sa prejaví pri ďalšom spustení.
-Pri zmene súborov zvýš `?v=` v `index.html` a rovnako `VERSION` a zoznam `ASSETS` v `sw.js`.
+Verzia sa zobrazuje vpravo hore pod prepínačom jazyka (napr. `v6 · 2026-12-20 · aplikácia` alebo `· web`).
+Pri vydaní zvýš `?v=` v `index.html`, `APP_VERSION`/`APP_DATE` v `app.js` a `VERSION` (a zoznam `ASSETS`) v `sw.js`.
 
 ## Súbory
 

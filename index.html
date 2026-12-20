@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <title>Minesweeper — No Guessing</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main class="app">
@@ -22,9 +22,12 @@
       <h1><span data-i18n="title1">Minesweeper</span> <span class="accent" data-i18n="title2">without guessing</span></h1>
       <p class="sub" data-i18n="subtitle">Every map can be solved by pure logic from the first click — and the generator looks for the hardest one.</p>
     </div>
-    <div class="lang" role="group" aria-label="Language / Jazyk">
-      <button data-lang="en" class="lang-btn">EN</button>
-      <button data-lang="sk" class="lang-btn">SK</button>
+    <div class="top-right">
+      <div class="lang" role="group" aria-label="Language / Jazyk">
+        <button data-lang="en" class="lang-btn">EN</button>
+        <button data-lang="sk" class="lang-btn">SK</button>
+      </div>
+      <div id="appVersion" class="ver"></div>
     </div>
   </header>
 
@@ -50,11 +53,11 @@
     <label><span data-i18n="logic">Logic</span>
       <select id="logic">
         <option value="1" data-i18n="lv1">Level 1 – single numbers</option>
-        <option value="2" data-i18n="lv2">Level 2 – pairs</option>
+        <option value="2" data-i18n="lv2" selected>Level 2 – pairs</option>
         <option value="3" data-i18n="lv3">Level 3 – triples</option>
         <option value="4" data-i18n="lv4">Level 4 – groups of four</option>
         <option value="5" data-i18n="lv5">Level 5 – groups of five</option>
-        <option value="6" data-i18n="lv6" selected>Level 6 – all arrangements</option>
+        <option value="6" data-i18n="lv6">Level 6 – all arrangements</option>
       </select>
     </label>
     <button id="newGame" class="btn primary" data-i18n="newGame" data-i18n-title="newGameTitle">New game</button>
@@ -92,8 +95,8 @@
 
   <section class="help" data-i18n-html="help"></section>
 </main>
-<script src="solver.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="solver.js?v=6"></script>
+<script src="app.js?v=6"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
