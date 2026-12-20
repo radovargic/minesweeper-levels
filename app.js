@@ -359,6 +359,7 @@
   function loadSettings() {
     try {
       const s = JSON.parse(localStorage.getItem('mlb-settings') || 'null');
+      if (!s && Math.min(screen.width, screen.height) < 600) $('preset').value = 'beginner';   // telefón: väčšie políčka
       if (s) {
         if (s.p) $('preset').value = s.p;
         if (LOGIC[s.logic]) $('logic').value = s.logic;

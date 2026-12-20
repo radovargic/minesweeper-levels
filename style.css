@@ -19,6 +19,16 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 .app { max-width: 1100px; margin: 0 auto; padding: 18px 14px 40px; }
+/* iPhone: výrez displeja a domáci indikátor (viewport-fit=cover) */
+@supports (padding: max(0px)) {
+  .app {
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(40px, env(safe-area-inset-bottom));
+  }
+}
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 .top h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .top h1 .accent { color: var(--accent); }
@@ -70,6 +80,7 @@ select, input {
   display: grid; grid-template-columns: repeat(var(--cols), var(--cell));
   grid-auto-rows: var(--cell); gap: 0; padding: 6px; background: #8d9bb0; border-radius: 6px;
   user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
 .cell {
   width: var(--cell); height: var(--cell);

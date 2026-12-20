@@ -10,11 +10,26 @@ Tlačidlo Undo / Späť (Z) vráti posledný ťah, aj ten, ktorým hráč trafil
 Mapa sa vygeneruje až po prvom kliknutí: okolie prvého políčka je bez mín a od neho existuje čisto logický postup až do konca.
 Generátor tvorí kandidátov a vyberá najťažšieho; beží vo Web Workeri, takže UI nezamŕza (bez Workera sa generuje po kúskoch v hlavnom vlákne).
 
+## Aplikácia na iPhone / Android (PWA)
+
+Hra sa dá nainštalovať ako aplikácia na plochu, zadarmo a natrvalo (bez App Store):
+
+1. Na iPhone otvor v **Safari** https://radovargic.github.io/minesweeper-levels/.
+2. Ťukni na **Zdieľať** (štvorec so šípkou) → **Pridať na plochu** → **Pridať**.
+3. Spúšťa sa z ikony na celú obrazovku a po prvom otvorení funguje aj **offline**.
+
+Na Androide v Chrome: menu ⋮ → **Inštalovať aplikáciu**.
+Na telefóne je predvolená doska Beginner 9×9 (väčšie políčka), dlhé podržanie políčka = vlajka.
+
+Aktualizácie: service worker vráti verziu z cache a na pozadí stiahne novú, ktorá sa prejaví pri ďalšom spustení.
+Pri zmene súborov zvýš `?v=` v `index.html` a rovnako `VERSION` a zoznam `ASSETS` v `sw.js`.
+
 ## Súbory
 
 - `solver.js` – riešič, generátor, nápoveda a kód Workera (jedna funkcia `MinesEngineFactory`, Worker sa z nej vytvorí cez Blob, takže funguje aj pri `file://`).
 - `app.js` – rozhranie hry.
 - `index.html`, `style.css` – stránka a vzhľad.
+- `manifest.webmanifest`, `sw.js`, `icons/` – inštalácia ako aplikácia (PWA) a offline režim; zdroj ikony je `icons/icon.svg`.
 - `test.js` – testy: `node test.js [počet_seedov]`.
 
 ## Riešič a úrovne
