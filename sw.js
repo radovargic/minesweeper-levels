@@ -2,7 +2,8 @@
 // Stratégia stale-while-revalidate: okamžite sa vráti verzia z cache a na pozadí
 // sa stiahne nová, ktorá sa použije pri ďalšom spustení.
 // Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
-const VERSION = 'mlb-v6';
+const PREFIX = 'mlb-';
+const VERSION = PREFIX + 'v6';
 const ASSETS = [
   './',
   'index.html',
@@ -21,10 +22,11 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
+// Doména github.io je spoločná pre viac aplikácií, preto sa mažú iba vlastné staré pamäte.
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
