@@ -3,7 +3,7 @@
   'use strict';
 
   // Verzia aplikácie: pri vydaní zvýš spolu s ?v= v index.html a VERSION v sw.js.
-  const APP_VERSION = 'v6', APP_DATE = '2026-12-20';
+  const APP_VERSION = 'v7', APP_DATE = '2026-12-28';
 
   const E = MinesEngineFactory();
   const $ = (id) => document.getElementById(id);
@@ -36,8 +36,9 @@
       installOther: `<b>Install as an app:</b> tap Share ${SHARE_ICO} in the address bar → <b>Add to Home Screen</b>.`,
       installClose: 'Close', verApp: 'app', verWeb: 'web',
       help: `<h2>Controls</h2><ul>
-        <li><b>Left click</b> – open a cell. On an open number – open its neighbours if the flag count matches.</li>
-        <li><b>Right click</b>, <b>Space</b> over a cell or <b>long press</b> (touch) – flag.</li>
+        <li><b>Touch:</b> <b>tap</b> – flag, <b>long press</b> – open a cell.</li>
+        <li><b>Mouse:</b> <b>left click</b> – open a cell, <b>right click</b> or <b>Space</b> over a cell – flag.</li>
+        <li>Tap or click on an open number – open its neighbours if the flag count matches.</li>
         <li><b>Undo</b> (<b>Z</b>) – take back the last move, even the one that hit a mine.</li>
         <li><b>H</b> – hint: shows one cell that is logically certain and why. <b>N</b> – new game.</li></ul>
         <h2>Logic levels</h2>
@@ -117,8 +118,9 @@
       installOther: `<b>Nainštaluj si hru ako aplikáciu:</b> ťukni na Zdieľať ${SHARE_ICO} v adresnom riadku → <b>Pridať na plochu</b>.`,
       installClose: 'Zavrieť', verApp: 'aplikácia', verWeb: 'web',
       help: `<h2>Ovládanie</h2><ul>
-        <li><b>Ľavý klik</b> – odkryť políčko. Na odkrytom čísle – odkryť okolie, ak sedí počet vlajok.</li>
-        <li><b>Pravý klik</b>, <b>medzerník</b> nad políčkom alebo <b>dlhé podržanie</b> (dotyk) – vlajka.</li>
+        <li><b>Dotyk:</b> <b>krátke ťuknutie</b> – vlajka, <b>dlhé podržanie</b> – odkryť políčko.</li>
+        <li><b>Myš:</b> <b>ľavý klik</b> – odkryť políčko, <b>pravý klik</b> alebo <b>medzerník</b> nad políčkom – vlajka.</li>
+        <li>Ťuknutie alebo klik na odkryté číslo – odkryť okolie, ak sedí počet vlajok.</li>
         <li><b>Späť</b> (<b>Z</b>) – vráti posledný ťah, aj ten, ktorým ste trafili mínu.</li>
         <li><b>H</b> – nápoveda: ukáže jedno logicky isté políčko a prečo. <b>N</b> – nová hra.</li></ul>
         <h2>Úrovne logiky</h2>
@@ -635,6 +637,7 @@
   const board = $('board');
   const cellOf = (e) => { const t = e.target.closest('.cell'); return t ? +t.dataset.i : -1; };
   let longTimer = 0, longFired = false, lastPointer = 'mouse';
+  // Dotyk: krátke ťuknutie = vlajka, dlhé podržanie = odkrytie. Myš: ľavý klik = odkrytie, pravý = vlajka.
 
   board.addEventListener('pointerdown', (e) => {
     lastPointer = e.pointerType;
@@ -644,7 +647,8 @@
       clearTimeout(longTimer);
       if (i >= 0) longTimer = setTimeout(() => {
         longFired = true;
-        if (S.phase === 'playing' && !S.open[i]) { doFlag(i); if (navigator.vibrate) navigator.vibrate(25); }
+        if (S.phase === 'playing' && !S.open[i] && !S.flag[i] && navigator.vibrate) navigator.vibrate(25);
+        leftClick(i);
       }, 420);
     }
   });
@@ -655,7 +659,9 @@
   board.addEventListener('click', (e) => {
     if (longFired) { longFired = false; return; }
     const i = cellOf(e);
-    if (i >= 0) leftClick(i);
+    if (i < 0) return;
+    if (lastPointer !== 'mouse' && S.phase === 'playing' && !S.open[i]) doFlag(i);
+    else leftClick(i);
   });
   board.addEventListener('contextmenu', (e) => {
     e.preventDefault();

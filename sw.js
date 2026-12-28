@@ -3,13 +3,13 @@
 // sa stiahne nová, ktorá sa použije pri ďalšom spustení.
 // Pri vydaní zvýš VERSION spolu s ?v= v index.html a APP_VERSION v app.js.
 const PREFIX = 'mlb-';
-const VERSION = PREFIX + 'v6';
+const VERSION = PREFIX + 'v7';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=6',
-  'solver.js?v=6',
-  'app.js?v=6',
+  'style.css?v=7',
+  'solver.js?v=7',
+  'app.js?v=7',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
